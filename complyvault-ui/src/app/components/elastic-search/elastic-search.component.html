@@ -1,0 +1,202 @@
+<div class="elasticsearch-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-icon"><i class="fa fa-search"></i></div>
+    <div>
+      <h1 class="page-title">Unified Search</h1>
+      <p class="page-subtitle">Query archived messages with keyword, field, time range, and filters</p>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="search-filters-section">
+    <div class="section-header">
+      <i class="fa fa-sliders"></i> Filters
+    </div>
+
+    <div class="search-type-toggle">
+      <div class="form-row">
+        <div class="form-group mandatory">
+          <label><i class="fa fa-building"></i> Tenant ID <span class="required">*</span></label>
+          <input class="form-control" type="text" [(ngModel)]="tenantId" placeholder="Enter tenant ID" />
+        </div>
+        <div class="form-group">
+          <label><i class="fa fa-list"></i> Search Type</label>
+          <select class="form-control" [(ngModel)]="searchType">
+            <option value="keyword">Keyword</option>
+            <option value="field">Field</option>
+            <option value="timerange">Time Range</option>
+            <option value="network">Network</option>
+            <option value="team">Team</option>
+            <option value="participant">Participant</option>
+            <option value="advanced">Advanced (POST)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label><i class="fa fa-sort"></i> Sort By</label>
+          <select class="form-control" [(ngModel)]="sortBy">
+            <option value="timestamp">Timestamp</option>
+            <option value="sender">Sender</option>
+            <option value="network">Network</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label><i class="fa fa-sort-amount-asc"></i> Order</label>
+          <select class="form-control" [(ngModel)]="sortAsc">
+            <option [ngValue]="false">DESC</option>
+            <option [ngValue]="true">ASC</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Keyword -->
+      <div class="form-row" *ngIf="searchType === 'keyword' || searchType === 'advanced'">
+        <div class="form-group">
+          <label><i class="fa fa-key"></i> Keyword</label>
+          <input class="form-control" type="text" [(ngModel)]="keyword" placeholder="Search text" />
+          <div class="help-text">Exact match option is respected by field search and advanced body.</div>
+        </div>
+        <div class="form-group">
+          <label><i class="fa fa-check-square"></i> Exact Match</label>
+          <select class="form-control" [(ngModel)]="exactMatch">
+            <option [ngValue]="false">No</option>
+            <option [ngValue]="true">Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Field search -->
+      <div class="form-row" *ngIf="searchType === 'field'">
+        <div class="form-group">
+          <label><i class="fa fa-tag"></i> Field</label>
+          <input class="form-control" type="text" [(ngModel)]="field" placeholder="e.g. sender, subject" />
+        </div>
+        <div class="form-group">
+          <label><i class="fa fa-text-width"></i> Value</label>
+          <input class="form-control" type="text" [(ngModel)]="value" placeholder="Field value" />
+        </div>
+        <div class="form-group">
+          <label><i class="fa fa-check-square"></i> Exact Match</label>
+          <select class="form-control" [(ngModel)]="exactMatch">
+            <option [ngValue]="false">No</option>
+            <option [ngValue]="true">Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Time range -->
+      <div class="form-row" *ngIf="searchType === 'timerange' || searchType === 'advanced'">
+        <div class="form-group">
+          <label><i class="fa fa-calendar"></i> Start</label>
+          <input class="form-control" type="datetime-local" [(ngModel)]="startDate" />
+        </div>
+        <div class="form-group">
+          <label><i class="fa fa-calendar"></i> End</label>
+          <input class="form-control" type="datetime-local" [(ngModel)]="endDate" />
+        </div>
+      </div>
+
+      <!-- Network / Team / Participant -->
+      <div class="form-row" *ngIf="searchType === 'network' || searchType === 'advanced'">
+        <div class="form-group">
+          <label><i class="fa fa-globe"></i> Network</label>
+          <input class="form-control" type="text" [(ngModel)]="network" placeholder="e.g., email, slack" />
+        </div>
+      </div>
+      <div class="form-row" *ngIf="searchType === 'team' || searchType === 'advanced'">
+        <div class="form-group">
+          <label><i class="fa fa-users"></i> Team</label>
+          <input class="form-control" type="text" [(ngModel)]="team" placeholder="Team name" />
+        </div>
+      </div>
+      <div class="form-row" *ngIf="searchType === 'participant'">
+        <div class="form-group">
+          <label><i class="fa fa-user"></i> Participant ID</label>
+          <input class="form-control" type="text" [(ngModel)]="participantId" placeholder="Recipient identifier" />
+        </div>
+      </div>
+    </div>
+
+    <div class="action-buttons">
+      <button class="btn btn-primary" (click)="search()" [disabled]="loading || !tenantId">
+        <i class="fa fa-search"></i>
+        {{ loading ? 'Searching...' : 'Search' }}
+      </button>
+      <button class="btn btn-secondary" (click)="page = 0; results = null; error = null;">Clear</button>
+    </div>
+  </div>
+
+  <!-- Results Section -->
+  <div class="results-section">
+    <div class="section-header">
+      <i class="fa fa-table"></i> Results
+      <div class="results-count" *ngIf="results">{{ results.totalElements }} found</div>
+    </div>
+
+    <div class="results-table" *ngIf="results && results.content.length; else noResults">
+      <table>
+        <thead>
+          <tr>
+            <th><i class="fa fa-clock-o"></i> Timestamp</th>
+            <th><i class="fa fa-id-card"></i> Message ID</th>
+            <th><i class="fa fa-user"></i> Sender</th>
+            <th><i class="fa fa-users"></i> Team</th>
+            <th><i class="fa fa-globe"></i> Network</th>
+            <th><i class="fa fa-envelope"></i> Subject</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="result-row" *ngFor="let m of results.content">
+            <td class="timestamp-cell"><span class="timestamp">{{ m.timestamp | date:'yyyy-MM-dd HH:mm:ss' }}</span></td>
+            <td class="message-id-cell"><span class="message-id">{{ m.messageId }}</span></td>
+            <td class="sender-cell">
+              <div class="sender">{{ m.sender || '-' }}</div>
+            </td>
+            <td>{{ m.team || '-' }}</td>
+            <td class="network-cell">
+              <span class="network-badge" [ngClass]="{
+                'network-email': m.network === 'email',
+                'network-slack': m.network === 'slack',
+                'network-teams': m.network === 'teams'
+              }">{{ m.network || '-' }}</span>
+            </td>
+            <td class="content-cell">
+              <div class="subject">{{ m.subject || '-' }}</div>
+              <div class="body-preview">{{ m.body || '' }}</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      <div class="action-buttons" style="justify-content: space-between; align-items: center;">
+        <div>
+          <button class="btn" (click)="goToFirst()" [disabled]="!results || page === 0">« First</button>
+          <button class="btn" (click)="goToPrev()" [disabled]="!results || page === 0">‹ Prev</button>
+          <button class="btn" (click)="goToNext()" [disabled]="!results || page >= (results.totalPages || 1) - 1">Next ›</button>
+          <button class="btn" (click)="goToLast()" [disabled]="!results || page >= (results.totalPages || 1) - 1">Last »</button>
+        </div>
+        <div>
+          Page {{ (results.number || 0) + 1 }} of {{ results.totalPages || 1 }} | Showing {{ results.size || size }} per page
+        </div>
+      </div>
+    </div>
+
+    <ng-template #noResults>
+      <div class="no-results" *ngIf="!loading">
+        <div class="no-results-icon"><i class="fa fa-info-circle"></i></div>
+        <div class="no-results-text">
+          <h3>No results to display</h3>
+          <p>Try entering a keyword, selecting a different filter, or adjusting the date range.</p>
+        </div>
+      </div>
+    </ng-template>
+
+    <div *ngIf="error" class="no-results" style="color:#b91c1c;">
+      <div class="no-results-icon"><i class="fa fa-exclamation-triangle"></i></div>
+      <div class="no-results-text">
+        <h3>{{ error }}</h3>
+      </div>
+    </div>
+  </div>
+</div>

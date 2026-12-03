@@ -1,0 +1,117 @@
+server:
+  port: 8084
+
+app:
+  topics:
+    compliance: compliance-topic
+
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: policy-engine
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/complyvault_policydb
+    username: postgres
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      idle-timeout: 30000
+      connection-timeout: 30000
+      pool-name: policy-hikari
+
+  jpa:
+    hibernate:
+      ddl-auto: update          # dev only
+    open-in-view: false
+    show-sql: false             # flip to true if you want SQL in logs
+    properties:
+      hibernate.format_sql: true
+      hibernate.jdbc.time_zone: UTC
+
+  jackson:
+    serialization:
+      WRITE_DATES_AS_TIMESTAMPS: false
+
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017
+      database: companyVault
+
+  security:
+    user:
+      name: admin
+      password: ${ADMIN_PASSWORD:admin123}
+      roles: ADMIN
+
+  # HTTP client configuration for RestTemplate
+  http:
+    client:
+      connect-timeout: 5000
+      read-timeout: 5000
+
+  # Thread pool configuration for async operations
+  task:
+    execution:
+      pool:
+        core-size: 5
+        max-size: 10
+      thread-name-prefix: policy-async-
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+# --- Audit Service Configuration ---
+audit:
+  service:
+    url: http://localhost:8085  # Your audit service URL
+    enabled: true
+  level: SUMMARY
+# --- AWS Configuration ---
+aws:
+  region: ${AWS_DEFAULT_REGION:us-east-1}
+  access:
+    key:
+      id: ${AWS_ACCESS_KEY_ID:}  # From environment variable
+  secret:
+    access:
+      key: ${AWS_SECRET_ACCESS_KEY:}  # From environment variable
+
+# --- SNS Notification Configuration ---
+notification:
+  enabled: true
+  sns:
+    topic:
+      arn: ${SNS_TOPIC_ARN:}  # set via environment variable
+
+# --- Logging configuration ---
+logging:
+  # send everything at INFO or above to both console and file
+  level:
+    root: INFO
+    org.hibernate.SQL: INFO
+
+    org.hibernate.type.descriptor.sql: WARN
+    com.complyvault.policy_engine.client.AuditClient: WARN
+    com.complyvault.policy_engine.service.NotificationService: INFO
+    software.amazon.awssdk: WARN
+
+  # Spring Boot will create this file & parent dirs if missing
+  file:
+    name: ./logs/application.log   # <--- actual file name, not just a path
+
+  # override the default patterns (optional)
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] %logger{36} - %msg%n"
+    file:    "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] %logger{36} - %msg%n"

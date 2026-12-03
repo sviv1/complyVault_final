@@ -1,0 +1,35 @@
+.navbar {
+  padding: 1rem;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.navbar-brand {
+  font-size: 1.5rem;
+}
+
+.nav-link {
+  font-size: 1.1rem;
+  padding: 0.5rem 1rem !important;
+  margin: 0 0.2rem;
+}
+
+.nav-link.active {
+  background-color: rgba(255,255,255,0.2);
+  border-radius: 4px;
+}
+
+.main-content {
+  padding: 2rem;
+  min-height: calc(100vh - 70px);
+}
+
+/* Add smooth transition for active state */
+.nav-link {
+  transition: all 0.3s ease;
+}
+
+/* Hover effect */
+.nav-link:hover {
+  background-color: rgba(255,255,255,0.1);
+  border-radius: 4px;
+}

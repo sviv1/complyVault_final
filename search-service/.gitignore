@@ -1,0 +1,18 @@
+# Ignore everything
+/*
+
+# But keep this file
+!.gitignore
+
+# Allow everything inside current folder (since repo root = Search)
+!/**
+
+# Still ignore build + IDE stuff
+/target/
+/.idea/
+/*.iml
+/.classpath
+/.project
+/.settings/
+/.DS_Store
+/coverage/
